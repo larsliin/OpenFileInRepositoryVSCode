@@ -3,7 +3,7 @@
   "displayName": "Open File in Repository",
   "icon": "media/icon.png",
   "description": "Open files, repositories and base-branch comparisons in your Git host.",
-  "version": "1.0.10",
+  "version": "1.0.12",
   "publisher": "larsliin",
   "private": true,
   "license": "UNLICENSED",
@@ -31,19 +31,19 @@
     "commands": [
       {
         "command": "openFileInRepository.openFile",
-        "title": "Open File In Repository"
+        "title": "Open Current Branch File in Repository"
       },
       {
         "command": "openFileInRepository.openRepository",
-        "title": "Open Repository"
+        "title": "Open Current Branch in Repository"
       },
       {
         "command": "openFileInRepository.compare",
-        "title": "Compare Branch Against Branch in Repository"
+        "title": "Compare Branches in Repository"
       },
       {
         "command": "openFileInRepository.compareLocal",
-        "title": "Compare Branch Against Branch Locally"
+        "title": "Compare File Locally"
       }
     ],
     "menus": {
@@ -105,7 +105,19 @@
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Optional prefilled value for the comparison prompt, without a remote prefix. Compare always asks you to confirm or edit the base branch; no automatic detection is performed."
+          "description": "Optional extra suggestion shown in the comparison prompt, without a remote prefix. Compare always asks you to choose or type the base branch; no automatic detection is performed."
+        },
+        "openFileInRepository.suggestedBranches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "main",
+            "develop"
+          ],
+          "scope": "resource",
+          "description": "Branches suggested in the comparison prompt. You can still type any other branch."
         },
         "openFileInRepository.provider": {
           "type": "string",

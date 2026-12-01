@@ -2,19 +2,47 @@ import * as vscode from 'vscode';
 import { Git, preferredRemote, resolveRepository } from './repository';
 import { Action, buildUrl, parseRemote, Provider, Templates } from './urls';
 
+export interface BranchRequest {
+    title: string;
+    currentBranch: string;
+    suggestions: string[];
+}
+
+export type BranchPrompt = (request: BranchRequest) => Thenable<string | undefined>;
+
+// A Quick Pick is the native list-below-input control; typed text is added as a selectable item.
+const pickBranch: BranchPrompt = ({ title, currentBranch, suggestions }) => new Promise(resolve => {
+    const pick = vscode.window.createQuickPick();
+    const suggested = suggestions.map(label => ({ label }));
+    pick.title = title;
+    pick.placeholder = `Select or type the branch to compare against ${currentBranch}`;
+    pick.items = suggested;
+    pick.onDidChangeValue(value => {
+        const typed = value.trim();
+        pick.items = typed && !suggestions.includes(typed) ? [{ label: typed, description: 'Use this branch' }, ...suggested] : suggested;
+    });
+    pick.onDidAccept(() => {
+        resolve(pick.selectedItems[0]?.label);
+        pick.hide();
+    });
+    pick.onDidHide(() => {
+        resolve(undefined);
+        pick.dispose();
+    });
+    pick.show();
+});
+
 async function comparisonBranch(
     uri: vscode.Uri,
     branch: string,
     title: string,
-    prompt: typeof vscode.window.showInputBox,
+    prompt: BranchPrompt,
 ): Promise<string | undefined> {
-    const input = await prompt({
-        title,
-        prompt: `Enter the branch to compare against ${branch}.`,
-        value: vscode.workspace.getConfiguration('openFileInRepository', uri).get<string>('baseBranch')?.trim() || '',
-        validateInput: value => !value.trim() ? 'Enter a branch.'
-            : value.trim() === branch ? 'Choose a branch other than the current branch.' : undefined,
-    });
+    const settings = vscode.workspace.getConfiguration('openFileInRepository', uri);
+    const configured = [...settings.get<string[]>('suggestedBranches', []), settings.get<string>('baseBranch', '')]
+        .map(name => name.trim());
+    const suggestions = [...new Set(configured)].filter(name => name && name !== branch);
+    const input = await prompt({ title, currentBranch: branch, suggestions });
     if (input === undefined) return;
     const base = input.trim();
     if (!base) throw new Error('Enter a base branch to open a comparison.');
@@ -25,7 +53,7 @@ async function comparisonBranch(
 export async function repositoryUrl(
     action: Action,
     uri: vscode.Uri,
-    promptBase: typeof vscode.window.showInputBox = vscode.window.showInputBox,
+    promptBase: BranchPrompt = pickBranch,
 ): Promise<string | undefined> {
     if (uri.scheme !== 'file') throw new Error('Select a saved file in the Explorer or an editor tab.');
     const stat = await vscode.workspace.fs.stat(uri);
@@ -39,13 +67,13 @@ export async function repositoryUrl(
     const raw = await repository.git.required(['remote', 'get-url', '--', remoteName]);
     const remote = parseRemote(raw, settings.get<Provider>('provider', 'auto'));
     let base = '';
-    if (action !== 'repository' && !repository.branch) throw new Error('HEAD is detached. Check out a branch to open a branch-based file or comparison.');
+    if (!repository.branch) throw new Error('HEAD is detached. Check out a branch to open it, a file, or a comparison in the repository.');
     if (action === 'file' || action === 'compare') {
         const tracked = await repository.git.run(['ls-files', '--error-unmatch', '--', uri.fsPath], 1);
         if (tracked === undefined) throw new Error('This file is not tracked by Git. Commit and push it before opening it in the repository.');
     }
     if (action === 'compare') {
-        const input = await comparisonBranch(uri, repository.branch, 'Compare Branch Against Branch in Repository', promptBase);
+        const input = await comparisonBranch(uri, repository.branch, 'Compare Branches in Repository', promptBase);
         if (input === undefined) return;
         base = input;
     }
@@ -54,14 +82,14 @@ export async function repositoryUrl(
 
 export async function compareFile(
     uri: vscode.Uri,
-    prompt: typeof vscode.window.showInputBox = vscode.window.showInputBox,
+    prompt: BranchPrompt = pickBranch,
 ): Promise<void> {
     if (uri.scheme !== 'file') throw new Error('Select a saved file in the Explorer or an editor tab.');
     const stat = await vscode.workspace.fs.stat(uri);
     if (stat.type & vscode.FileType.Directory) throw new Error('Select a file, not a folder.');
     const repository = await resolveRepository(uri.fsPath, vscode.workspace.getConfiguration('git').get<string>('path') || undefined);
     if (!repository.branch) throw new Error('HEAD is detached. Check out a branch before comparing files.');
-    const base = await comparisonBranch(uri, repository.branch, 'Compare Branch Against Branch Locally', prompt);
+    const base = await comparisonBranch(uri, repository.branch, 'Compare File Locally', prompt);
     if (base === undefined) return;
     let ref = `refs/heads/${base}`;
     if (await repository.git.run(['show-ref', '--verify', '--quiet', ref], 1) === undefined) {

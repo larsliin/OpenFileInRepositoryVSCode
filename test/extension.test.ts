@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { execFileSync } from 'node:child_process';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { compareFile, repositoryUrl } from '../src/extension';
@@ -24,20 +25,20 @@ export async function run(): Promise<void> {
     const selected = vscode.Uri.file(path.join(root, 'selected file.ts'));
     assert.equal(await repositoryUrl('file', selected),
         'https://github.com/example/repository/blob/feature%2Flinks/selected%20file.ts');
-    assert.equal(await repositoryUrl('repository', selected), 'https://github.com/example/repository');
-    assert.equal(await repositoryUrl('compare', selected, async options => {
-        assert.equal(options?.value, '');
-        assert.ok(options?.prompt?.includes('feature/links'));
-        assert.ok(await options?.validateInput?.('  '));
-        assert.ok(await options?.validateInput?.('feature/links'));
-        assert.equal(await options?.validateInput?.('develop'), undefined);
+    assert.equal(await repositoryUrl('repository', selected), 'https://github.com/example/repository/tree/feature%2Flinks');
+    assert.equal(await repositoryUrl('compare', selected, async request => {
+        assert.deepEqual(request.suggestions, ['main', 'develop']);
+        assert.equal(request.currentBranch, 'feature/links');
         return ' develop ';
     }), 'https://github.com/example/repository/compare/develop...feature%2Flinks');
+    assert.equal(await repositoryUrl('compare', selected, async () => 'custom/branch'),
+        'https://github.com/example/repository/compare/custom%2Fbranch...feature%2Flinks');
     const settings = vscode.workspace.getConfiguration('openFileInRepository', selected);
     await settings.update('baseBranch', 'release', vscode.ConfigurationTarget.Workspace);
+    await settings.update('suggestedBranches', ['develop', 'feature/links', 'release'], vscode.ConfigurationTarget.Workspace);
     try {
-        assert.equal(await repositoryUrl('compare', selected, async options => {
-            assert.equal(options?.value, 'release');
+        assert.equal(await repositoryUrl('compare', selected, async request => {
+            assert.deepEqual(request.suggestions, ['develop', 'release']);
             return 'main';
         }), 'https://github.com/example/repository/compare/main...feature%2Flinks');
         assert.equal(await repositoryUrl('compare', selected, async () => undefined), undefined);
@@ -45,6 +46,7 @@ export async function run(): Promise<void> {
         await assert.rejects(repositoryUrl('compare', selected, async () => 'feature/links'), /same/);
     } finally {
         await settings.update('baseBranch', undefined, vscode.ConfigurationTarget.Workspace);
+        await settings.update('suggestedBranches', undefined, vscode.ConfigurationTarget.Workspace);
     }
     await assert.rejects(repositoryUrl('compare', vscode.Uri.file(path.join(root, 'untracked.ts'))), /not tracked/);
     await assert.rejects(repositoryUrl('file', vscode.Uri.file(path.join(root, 'untracked.ts'))), /not tracked/);
@@ -72,5 +74,11 @@ export async function run(): Promise<void> {
     assert.ok(nestedTab?.input instanceof vscode.TabInputTextDiff);
     assert.equal(nestedTab.input.modified.toString(), nested.toString());
     assert.equal((await vscode.workspace.openTextDocument(nestedTab.input.original)).getText(), '  nested base\n\n');
+    execFileSync('git', ['-C', root, 'checkout', '--detach'], { stdio: 'pipe' });
+    try {
+        await assert.rejects(repositoryUrl('repository', selected), /HEAD is detached/);
+    } finally {
+        execFileSync('git', ['-C', root, 'checkout', 'feature/links'], { stdio: 'pipe' });
+    }
     console.log('Extension Host: registration, menu contributions, selected-file URLs and failure cases passed.');
 }

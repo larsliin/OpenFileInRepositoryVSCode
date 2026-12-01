@@ -53,9 +53,24 @@ test('GitHub opens a plain branch comparison while custom comparison templates r
     }), 'https://github.com/team/repo/compare/develop...feature%2Fone?file=src/file.ts');
 });
 
+test('opens the current branch using provider routes and honors repository templates', () => {
+    for (const [repository, suffix] of [
+        ['https://github.com/team/repo', '/tree/feature%2Fone'],
+        ['https://gitlab.com/team/repo', '/-/tree/feature%2Fone'],
+        ['https://bitbucket.org/team/repo', '/src/feature%2Fone/'],
+        ['https://dev.azure.com/org/project/_git/repo', '?version=GBfeature%2Fone&_a=contents'],
+    ]) {
+        assert.equal(buildUrl(parseRemote(repository!), 'repository', 'feature/one', 'ignored.ts', ''), repository! + suffix!);
+    }
+    const remote = parseRemote('https://github.com/team/repo');
+    assert.equal(buildUrl(remote, 'repository', 'feature/one', '', '', {
+        repository: '{repository}/custom/{branch}',
+    }), 'https://github.com/team/repo/custom/feature%2Fone');
+});
+
 test('unknown hosts use explicit provider or HTTPS templates, never GitHub routes by default', () => {
     const remote = parseRemote('git@code.example.test:group/repo.git');
-    assert.equal(buildUrl(remote, 'repository', '', '', ''), remote.repository);
+    assert.throws(() => buildUrl(remote, 'repository', 'topic', '', ''), /Unknown repository provider/);
     assert.throws(() => buildUrl(remote, 'file', 'topic', 'file', ''), /Unknown repository provider/);
     assert.equal(buildUrl(remote, 'file', 'topic/a', 'dir/æ %.ts', '', {
         file: '{repository}/src/branch/{branch}/{path}',

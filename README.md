@@ -5,14 +5,15 @@
 A **Visual Studio Code** extension (not the Visual Studio IDE). Right-click a
 file in the Explorer or an open editor tab to find a separated group:
 
-- **Open Repository** opens the repository homepage.
-- **Open File In Repository** opens that file on the checked-out branch.
-- **Compare Branch Against Branch in Repository** opens the website's
+- **Open Current Branch in Repository** opens the checked-out branch in the repository.
+- **Open Current Branch File in Repository** opens that file on the checked-out branch.
+- **Compare Branches in Repository** opens the website's
   repository-wide base-to-current-branch comparison, without a file anchor.
-  Every invocation asks you to enter the base branch (for example `develop` or
-  `main`, without `origin/`). Confirm to open the comparison; Escape cancels without
-  opening a browser. Empty values and the current branch are rejected.
-- **Compare Branch Against Branch Locally** opens a VS Code diff for the selected file:
+  Every invocation asks you to choose or type the base branch. A list below the
+  input suggests `main` and `develop` (configurable, see below); type any other
+  branch name (without `origin/`) to use it. Confirm to open the comparison; Escape
+  cancels without opening a browser. Empty values and the current branch are rejected.
+- **Compare File Locally** opens a VS Code diff for the selected file:
   the prompted branch's committed version on the left, your current working file
   on the right, including saved and unsaved local edits. Enter a local branch name
   or a locally available remote-tracking branch such as `origin/develop`.
@@ -34,22 +35,26 @@ Settings are resource-scoped, so workspace/folder overrides can differ:
 
 - `openFileInRepository.remote`: optional remote override. Otherwise the branch's
   upstream remote wins, then `origin`, then the sole remote; ambiguous choices prompt.
-- `openFileInRepository.baseBranch`: optional prefilled value for the prompt,
-  without remote prefix. You can edit it before confirming. Compare always prompts,
-  even when this setting is configured. The entered value is not saved automatically.
+- `openFileInRepository.suggestedBranches`: branches listed below the input in the
+  comparison prompt. Defaults to `["main", "develop"]`; the current branch is hidden.
+  You can always type a different branch.
+- `openFileInRepository.baseBranch`: optional extra suggestion in the prompt,
+  without remote prefix. Compare always prompts, even when this setting is configured.
+  The chosen value is not saved automatically.
   No branch-origin detection or remote-default fallback is performed.
 - `openFileInRepository.provider`: `auto`, `github`, `gitlab`, `bitbucket`, or
   `azure`. Use an explicit provider for compatible self-hosted installations.
 - `openFileInRepository.urlTemplates`: provider-agnostic overrides for
-  `repository`, `file`, and `compare`. Unknown hosts can still open their repository
-  homepage; file and comparison commands require a provider or template.
+  `repository`, `file`, and `compare`. The `repository` template controls the
+  current-branch action; existing overrides remain unchanged. Unknown hosts require
+  a provider override or a template for the requested action.
 
 For example, a different Git web frontend:
 
 ```json
 {
   "openFileInRepository.urlTemplates": {
-    "repository": "{repository}",
+    "repository": "{repository}/src/branch/{branch}",
     "file": "{repository}/src/branch/{branch}/{path}",
     "compare": "{repository}/compare/{base}...{branch}"
   }
@@ -61,9 +66,10 @@ single values; `{path}` encodes each file-path segment, preserving `/` separator
 `{repository}` is the normalized HTTPS remote URL.
 
 Git must be installed (the VS Code `git.path` setting is respected). Only saved,
-local filesystem files in trusted workspaces are supported. File and comparison
-commands require a checked-out branch; repository homepage works in detached HEAD.
-Online commands reject untracked files. Commit **and push** local files/branches first:
+local filesystem files in trusted workspaces are supported. All commands require
+a checked-out branch. Online file and comparison commands reject untracked files;
+opening the branch itself does not require the selected file to be tracked.
+Commit **and push** local files/branches first:
 browser pages show remote content, not uncommitted edits. The extension does not
 check remote existence or infer pull-request target branches. GitHub's
 three-dot comparison shows changes since the merge base.
@@ -92,6 +98,6 @@ tests. `test:extension` builds and runs an isolated VS Code Extension Developmen
 Host smoke test; it downloads VS Code unless `VSCODE_EXECUTABLE` points to an
 existing executable. Press F5 to debug and manually inspect both context menus.
 `package` runs lint/tests through `vscode:prepublish` and creates
-`dist/open-file-in-repository-1.0.10.vsix`. Install it with **Extensions: Install
+`dist/open-file-in-repository-1.0.11.vsix`. Install it with **Extensions: Install
 from VSIX…**, then reload the window if VS Code requests it so the menu and running
 commands use the same version. No script publishes to the Marketplace.

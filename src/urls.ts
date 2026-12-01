@@ -54,14 +54,17 @@ export function buildUrl(remote: Remote, action: Action, branch: string, filePat
     };
     let template = templates[action];
     if (template === undefined) {
-        if (action === 'repository') template = '{repository}';
-        else if (remote.provider === 'github') template = action === 'file'
+        if (remote.provider === 'github') template = action === 'repository'
+            ? '{repository}/tree/{branch}' : action === 'file'
             ? '{repository}/blob/{branch}/{path}' : '{repository}/compare/{base}...{branch}';
-        else if (remote.provider === 'gitlab') template = action === 'file'
+        else if (remote.provider === 'gitlab') template = action === 'repository'
+            ? '{repository}/-/tree/{branch}' : action === 'file'
             ? '{repository}/-/blob/{branch}/{path}' : '{repository}/-/compare/{base}...{branch}';
-        else if (remote.provider === 'bitbucket') template = action === 'file'
+        else if (remote.provider === 'bitbucket') template = action === 'repository'
+            ? '{repository}/src/{branch}/' : action === 'file'
             ? '{repository}/src/{branch}/{path}' : '{repository}/branches/compare/{branch}%0D{base}';
-        else if (remote.provider === 'azure') template = action === 'file'
+        else if (remote.provider === 'azure') template = action === 'repository'
+            ? '{repository}?version=GB{branch}&_a=contents' : action === 'file'
             ? '{repository}?path={path}&version=GB{branch}&_a=contents'
             : '{repository}?_a=branchCompare&baseVersion=GB{base}&targetVersion=GB{branch}';
         else throw new Error('Unknown repository provider. Set openFileInRepository.provider or configure urlTemplates for this host.');
