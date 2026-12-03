@@ -53,6 +53,25 @@ test('GitHub opens a plain branch comparison while custom comparison templates r
     }), 'https://github.com/team/repo/compare/develop...feature%2Fone?file=src/file.ts');
 });
 
+test('opens GitHub pull request creation with encoded base and head branches', () => {
+    for (const remote of [
+        parseRemote('git@github.com:team/repo.git'),
+        parseRemote('https://github.example.test/team/repo.git', 'github'),
+    ]) {
+        assert.equal(buildUrl(remote, 'pullRequest', 'feature/one#two', 'ignored.ts', 'release/one', {
+            compare: '{repository}/custom-compare',
+        }), `${remote.repository}/compare/release%2Fone...feature%2Fone%23two?expand=1`);
+    }
+    for (const repository of [
+        'https://gitlab.com/team/repo',
+        'https://bitbucket.org/team/repo',
+        'https://dev.azure.com/org/project/_git/repo',
+        'https://code.example.test/team/repo',
+    ]) {
+        assert.throws(() => buildUrl(parseRemote(repository), 'pullRequest', 'feature', '', 'develop'), /GitHub only/);
+    }
+});
+
 test('opens the current branch using provider routes and honors repository templates', () => {
     for (const [repository, suffix] of [
         ['https://github.com/team/repo', '/tree/feature%2Fone'],

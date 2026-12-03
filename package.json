@@ -44,6 +44,10 @@
       {
         "command": "openFileInRepository.compareLocal",
         "title": "Compare File Locally"
+      },
+      {
+        "command": "openFileInRepository.createPullRequest",
+        "title": "Create Pull Request"
       }
     ],
     "menus": {
@@ -67,6 +71,11 @@
           "command": "openFileInRepository.compareLocal",
           "when": "resourceScheme == file && !explorerResourceIsFolder",
           "group": "8_repository@4"
+        },
+        {
+          "command": "openFileInRepository.createPullRequest",
+          "when": "resourceScheme == file && !explorerResourceIsFolder",
+          "group": "8_repository@5"
         }
       ],
       "editor/title/context": [
@@ -89,6 +98,11 @@
           "command": "openFileInRepository.compareLocal",
           "when": "resourceScheme == file",
           "group": "8_repository@4"
+        },
+        {
+          "command": "openFileInRepository.createPullRequest",
+          "when": "resourceScheme == file",
+          "group": "8_repository@5"
         }
       ]
     },

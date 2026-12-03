@@ -66,14 +66,18 @@ export async function repositoryUrl(
     if (!remoteName) return;
     const raw = await repository.git.required(['remote', 'get-url', '--', remoteName]);
     const remote = parseRemote(raw, settings.get<Provider>('provider', 'auto'));
+    if (action === 'pullRequest' && remote.provider !== 'github') {
+        throw new Error('Create Pull Request supports GitHub only. Select a GitHub remote or set openFileInRepository.provider to github for GitHub Enterprise.');
+    }
     let base = '';
     if (!repository.branch) throw new Error('HEAD is detached. Check out a branch to open it, a file, or a comparison in the repository.');
     if (action === 'file' || action === 'compare') {
         const tracked = await repository.git.run(['ls-files', '--error-unmatch', '--', uri.fsPath], 1);
         if (tracked === undefined) throw new Error('This file is not tracked by Git. Commit and push it before opening it in the repository.');
     }
-    if (action === 'compare') {
-        const input = await comparisonBranch(uri, repository.branch, 'Compare Branches in Repository', promptBase);
+    if (action === 'compare' || action === 'pullRequest') {
+        const title = action === 'pullRequest' ? 'Create Pull Request' : 'Compare Branches in Repository';
+        const input = await comparisonBranch(uri, repository.branch, title, promptBase);
         if (input === undefined) return;
         base = input;
     }
@@ -148,6 +152,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }));
     for (const [command, action] of [
         ['openFile', 'file'], ['openRepository', 'repository'], ['compare', 'compare'],
+        ['createPullRequest', 'pullRequest'],
     ] as const) {
         context.subscriptions.push(vscode.commands.registerCommand(`openFileInRepository.${command}`, (uri?: vscode.Uri) => open(action, uri)));
     }

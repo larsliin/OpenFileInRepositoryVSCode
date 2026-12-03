@@ -19,6 +19,12 @@ file in the Explorer or an open editor tab to find a separated group:
   or a locally available remote-tracking branch such as `origin/develop`.
   No remote or network access is required. Missing branches/files and binary files
   produce errors; renamed files are not matched automatically. Escape cancels.
+- **Create Pull Request** opens GitHub's pull request creation page for the
+  current branch. Choose or type the target (base) branch using the same picker
+  as the comparison commands. Escape cancels. Review and submit the pull request
+  on GitHub; the command does not create it automatically. GitHub and GitHub
+  Enterprise (with the `github` provider override) are supported; other providers
+  show an error.
 
 Commands also work from the Command Palette using the active saved file.
 The selected file determines the repository, including nested repositories,
@@ -68,7 +74,8 @@ single values; `{path}` encodes each file-path segment, preserving `/` separator
 Git must be installed (the VS Code `git.path` setting is respected). Only saved,
 local filesystem files in trusted workspaces are supported. All commands require
 a checked-out branch. Online file and comparison commands reject untracked files;
-opening the branch itself does not require the selected file to be tracked.
+opening the branch itself or creating a pull request does not require the selected
+file to be tracked.
 Commit **and push** local files/branches first:
 browser pages show remote content, not uncommitted edits. The extension does not
 check remote existence or infer pull-request target branches. GitHub's

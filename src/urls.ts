@@ -1,6 +1,6 @@
 export type Provider = 'auto' | 'github' | 'gitlab' | 'bitbucket' | 'azure';
-export type Action = 'repository' | 'file' | 'compare';
-export type Templates = Partial<Record<Action, string>>;
+export type Action = 'repository' | 'file' | 'compare' | 'pullRequest';
+export type Templates = Partial<Record<Exclude<Action, 'pullRequest'>, string>>;
 
 export interface Remote {
     repository: string;
@@ -52,8 +52,12 @@ export function buildUrl(remote: Remote, action: Action, branch: string, filePat
         base: encodeURIComponent(base),
         path: filePath.split('/').map(encodeURIComponent).join('/'),
     };
-    let template = templates[action];
-    if (template === undefined) {
+    const customTemplate = action === 'pullRequest' ? undefined : templates[action];
+    let template = customTemplate;
+    if (action === 'pullRequest') {
+        if (remote.provider !== 'github') throw new Error('Create Pull Request supports GitHub only. Select a GitHub remote or set openFileInRepository.provider to github for GitHub Enterprise.');
+        template = '{repository}/compare/{base}...{branch}?expand=1';
+    } else if (template === undefined) {
         if (remote.provider === 'github') template = action === 'repository'
             ? '{repository}/tree/{branch}' : action === 'file'
             ? '{repository}/blob/{branch}/{path}' : '{repository}/compare/{base}...{branch}';
@@ -70,7 +74,7 @@ export function buildUrl(remote: Remote, action: Action, branch: string, filePat
         else throw new Error('Unknown repository provider. Set openFileInRepository.provider or configure urlTemplates for this host.');
     }
     // Azure paths are query values, rather than URL path segments.
-    if (remote.provider === 'azure' && templates[action] === undefined) tokens.path = encodeURIComponent(`/${filePath}`);
+    if (remote.provider === 'azure' && customTemplate === undefined) tokens.path = encodeURIComponent(`/${filePath}`);
     const result = template.replace(/\{([^{}]+)\}/g, (_, token: string) => {
         if (!Object.hasOwn(tokens, token)) throw new Error(`Unknown URL template token: ${token}.`);
         return tokens[token]!;
