@@ -3,7 +3,7 @@
   "displayName": "Open File in Repository",
   "icon": "media/icon.png",
   "description": "Open files, repositories and base-branch comparisons in your Git host.",
-  "version": "1.0.12",
+  "version": "1.0.14",
   "publisher": "larsliin",
   "private": true,
   "license": "UNLICENSED",

@@ -1,7 +1,5 @@
 # Open File in Repository
 
-![Open File in Repository icon](media/icon.png)
-
 A **Visual Studio Code** extension (not the Visual Studio IDE). Right-click a
 file in the Explorer or an open editor tab to find a separated group:
 
@@ -87,7 +85,8 @@ and check that the selected remote contains the base branch.
 ## Development
 
 The extension icon is `media/icon.png` (256 x 256), with editable vector artwork
-in `media/icon.svg`.
+in `media/icon.svg`. It appears in the extension header and extension list;
+the README does not duplicate it.
 
 The npm/script workflow follows the local AppConfigVSCode project:
 
